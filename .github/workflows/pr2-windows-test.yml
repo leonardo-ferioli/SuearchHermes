@@ -1,0 +1,36 @@
+name: PR2 Windows test (temporal, solo para probar el PR)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [leonardo/pr2-agy-oauth-default]
+
+jobs:
+  windows-install:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fake Hermes home (no toca un Hermes real)
+        run: |
+          mkdir -p "$HOME/AppData/Local/hermes/hermes-agent"
+          printf 'web:\n' > "$HOME/AppData/Local/hermes/config.yaml"
+          cat "$HOME/AppData/Local/hermes/config.yaml"
+      - name: Run install.sh en Git Bash
+        run: |
+          bash -x ./install.sh
+          echo "--- plugin dest ---"
+          ls -la "$HOME/AppData/Local/hermes/hermes-agent/plugins/web/agy/"
+          echo "--- config despues ---"
+          cat "$HOME/AppData/Local/hermes/config.yaml"
+          echo "--- agy ---"
+          ls -la "$HOME/.local/bin/agy"* || true
+          echo "--- check default ---"
+          grep -q "search_backend: agy-oauth" "$HOME/AppData/Local/hermes/config.yaml"
+      - name: Check plugin loads (syntax)
+        shell: pwsh
+        run: |
+          python -m py_compile plugins/web/agy/provider.py plugins/web/agy/__init__.py plugins/web/agy/oauth_provider.py
+          python -c "import pathlib; t=pathlib.Path('plugins/web/agy/plugin.yaml').read_text(); assert 'agy-oauth' in t; print('plugin.yaml ok')"
