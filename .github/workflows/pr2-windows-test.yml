@@ -2,6 +2,8 @@ name: PR2 Windows test (temporal, solo para probar el PR)
 
 on:
   workflow_dispatch:
+  push:
+    branches: [test-pr2-windows]
 
 jobs:
   windows-install:
